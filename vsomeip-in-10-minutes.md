@@ -330,7 +330,7 @@ void on_message(const std::shared_ptr<vsomeip::message> &_request) {
     }
     its_payload->set_data(its_payload_data);
     its_response->set_payload(its_payload);
-    app->send(its_response, true);
+    app->send(its_response);
 }
 
 int main() {
@@ -381,7 +381,7 @@ void run() {
   }
   its_payload->set_data(its_payload_data);
   request->set_payload(its_payload);
-  app->send(request, true);
+  app->send(request);
 }
 
 void on_message(const std::shared_ptr<vsomeip::message> &_response) {
@@ -425,7 +425,7 @@ int main() {
 
 Like on service side we need to register a message handler for receiving the response of our call. In principle it is very easy to create the send message (*request*). Just get the request object by calling `create_request()`, set service ID, instance ID and method ID and at the end write the payload with your serialized data. In the example here we write the values from 0 to 9 in the payload (`std::vector< vsomeip::byte_t >`). 
 
-When we try to send our request from the client to the service then we run into a little problem. The application has to be started (`app->start()`) before we can send the message, because we need a running event-loop in order to process the message. But the method `app->start()` does not return because it has the running event-loop inside. Therefore we start a thread (`run`) and wait in this thread for the return of the availability callback before we call `app->send(request, true)`. 
+When we try to send our request from the client to the service then we run into a little problem. The application has to be started (`app->start()`) before we can send the message, because we need a running event-loop in order to process the message. But the method `app->start()` does not return because it has the running event-loop inside. Therefore we start a thread (`run`) and wait in this thread for the return of the availability callback before we call `app->send(request)`. 
 
 Now you should get the output (I started the service first): 
 
