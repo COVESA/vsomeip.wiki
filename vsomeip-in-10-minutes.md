@@ -37,7 +37,7 @@ There you see two devices (A and B); Device A sends a SOME/IP message to B and g
 
 SOME/IP messages have two parts: header and payload. In the picture you see that the header consists mainly of identifiers:
 
-- Service ID:	unique identifier for each service
+- Service ID: unique identifier for each service
 - Method ID: 0-32767 for methods, 32768-65535 for events
 - Length: length of payload in byte (covers also the next IDs, that means 8 additional bytes)
 - Client ID: unique identifier for the calling client inside the ECU; has to be unique in the overall vehicle
@@ -49,12 +49,25 @@ SOME/IP messages have two parts: header and payload. In the picture you see that
 -- REQUEST_NO_RETURN (0x01) A fire&forget request
 -- NOTIFICATION (0x02) A request of a notification/event callback expecting no response
 -- RESPONSE (0x80) The response message
+-- REQUEST_ACK (0x40)
+-- NOTIFICATION_ACK (0x42)
+-- ERROR (0x81)
+-- RESPONSE_ACK (0xC0)
+-- ERROR_ACK (0xC1)
+-- UNKNOWN (0xFF)
 - Return Code:
 -- E_OK (0x00) No error occurred
 -- E_NOT_OK (0x01) An unspecified error occurred
 -- E_WRONG_INTERFACE_VERSION (0x08) Interface version mismatch
--- E_MALFORMED_MESSAGE (0x09) Deserialization error, so that payload cannot be deseria-lized
+-- E_MALFORMED_MESSAGE (0x09) Deserialization error, so that payload cannot be deserialized
 -- E_WRONG_MESSAGE_TYPE (0x0A) An unexpected message type was received (e.g. RE-QUEST_NO_RETURN for a method defined as RE-QUEST)
+-- E_UNKNOWN_SERVICE (0x02)
+-- E_UNKNOWN_METHOD (0x03)
+-- E_NOT_READY (0x04)
+-- E_NOT_REACHABLE (0x05)
+-- E_TIMEOUT (0x06)
+-- E_WRONG_PROTOCOL_VERSION (0x07)
+-- E_UNKNOWN (0xFF)
 
 We see that there are "REQUESTs" and "RESPONSEs" for normal function calls and notification messages for events to which the client has been subscribed. Errors are reported as normal responses or notifications but with an appropriate return code.
 
@@ -77,7 +90,7 @@ Please take now a look at the following picture which shows the basic SOME/IP co
 
 ![SOME/IP Protocol](https://github.com/GENIVI/vsomeip/wiki/images/SOMEIPProtocol.jpg)
 
-In addition to the standard REQUEST/RESPONSE mechanism for remote procedure calls there is also the PUBLISH/SUBSCRIBE pattern for events. Note that events in the SOME/IP protocol are always grouped in an event group; therefore it is only possible to subscribe to event groups and not to the event itself. The SOME/IP specification also knows "fields"; in this case the setter/getter methods are following the REQUEST/RESPONSE pattern and notfication messages of changes are events. The subscription itself is done via the SOME/IP service discovery.
+In addition to the standard REQUEST/RESPONSE mechanism for remote procedure calls there is also the PUBLISH/SUBSCRIBE pattern for events. Note that events in the SOME/IP protocol are always grouped in an event group; therefore it is only possible to subscribe to event groups and not to the event itself. The SOME/IP specification also knows "fields"; in this case the setter/getter methods are following the REQUEST/RESPONSE pattern and notification messages of changes are events. The subscription itself is done via the SOME/IP service discovery.
 
 <a name="sd"/>
 
@@ -95,7 +108,7 @@ This should be enough for the beginning. More details are discussed later in the
 
 #### vsomeip Short Overview
 
-Before we start to implement the introductory example, let's have a short look to the basic structure of the GENIVI implementation of SOME/IP which is called vsomeip.
+Before we start to implement the introductory example, let's have a short look to the basic structure of the COVESA implementation of SOME/IP which is called vsomeip.
 
 ![vsomeip Overview](https://github.com/GENIVI/vsomeip/wiki/images/vsomeipOverview.jpg)
 
@@ -111,29 +124,28 @@ This was now a very, very short overview of SOME/IP and vsomeip. But for the fir
 
 #### Preparation / Prerequisites
 
-As mentioned before vsomeip needs the Boost.Asio library, so make sure that you have installed BOOST on your system (at least version 1.55). When Boost has been successfuly installed, you can build vsomeip without further difficulty as usual:
+As mentioned before vsomeip needs the Boost.Asio library, so make sure that you have installed BOOST on your system (at least version 1.55). When Boost has been successfully installed, you can build vsomeip without further difficulty as usual:
 
 ```bash
 $ cd vsomeip
-<.>/vsomeip$ mkdir build
-<.>/vsomeip$ cd build
-<.>/vsomeip/build$ cmake ..
-<.>/vsomeip/build$ make
+<.>/vsomeip$ cmake -Bbuild -DCMAKE_INSTALL_PREFIX=../install_folder -DENABLE_SIGNAL_HANDLING=1 .
+<.>/vsomeip$ cmake --build build --target install
 ```
 
-This works, but in order to avoid some special problems afterwards I recommend to add at least one parameter to your CMake call:
-
-```bash
-<.>/vsomeip/build$ cmake -DENABLE_SIGNAL_HANDLING=1 ..
-```
-
-This parameter ensures that you can kill your vsomeip application without any problems (otherwise it might be that the shared memory segment /dev/shm/vsomeip is not be correctly removed when you stop the application with Ctrl-C).
+The ENABLE_SIGNAL_HANDLING parameter ensures that you can kill your vsomeip application without any problems (otherwise it might be that the shared memory segment /dev/shm/vsomeip is not be correctly removed when you stop the application with Ctrl-C).
 
 <a name="first"/>
 
 #### First Application
 
 Create the first vsomeip application; let's call it `service-example`:
+
+```bash
+<.>/vsomeip$ mkdir test_example
+<.>/vsomeip$ cd test_example
+<.>/vsomeip/test_example$ mkdir src
+<.>/vsomeip/test_example$ touch src/service-example.cpp
+```
 
 *service-example.cpp*
 ```cpp
@@ -161,13 +173,17 @@ READY :+1:
 
 Now create a CMake file for building the application, it could look similar like this:
 
+```bash
+<.>/vsomeip/test_example$ touch CMakeLists.txt
+```
+
 *CMakeLists.txt (Example)*
 ```cmake
-cmake_minimum_required (VERSION 2.8)
+cmake_minimum_required (VERSION 3.13)
 
 set (CMAKE_CXX_FLAGS "-g -std=c++0x")
 
-find_package (vsomeip 2.6.0 REQUIRED)
+find_package (vsomeip3 3.4.10 REQUIRED)
 find_package( Boost 1.55 COMPONENTS system thread log REQUIRED )
 
 include_directories (
@@ -176,44 +192,55 @@ include_directories (
 )
 
 add_executable(service-example ../src/service-example.cpp)
-target_link_libraries(service-example vsomeip ${Boost_LIBRARIES})
+target_link_libraries(service-example vsomeip3 ${Boost_LIBRARIES})
 ```
-Go ahead as usual (create build directory, run CMake and build). Then start it (`service-example`). You should get the following output (or similar) on the console:
+Go ahead as usual (create build directory, run CMake and build). Then start it (`service-example`).
 
 ```bash
-2017-03-20 10:38:20.885390 [info] Parsed vsomeip configuration in 0ms
-2017-03-20 10:38:20.889637 [info] Default configuration module loaded.
-2017-03-20 10:38:20.889797 [info] Initializing vsomeip application "World".
-2017-03-20 10:38:20.890120 [info] SOME/IP client identifier configured. Using 0001 (was: 0000)
-2017-03-20 10:38:20.890259 [info] No routing manager configured. Using auto-configuration.
-2017-03-20 10:38:20.890367 [info] Instantiating routing manager [Host].
-2017-03-20 10:38:20.890641 [info] init_routing_endpoint Routing endpoint at /tmp/vsomeip-0
-2017-03-20 10:38:20.890894 [info] Client [1] is connecting to [0] at /tmp/vsomeip-0
-2017-03-20 10:38:20.891039 [info] Service Discovery enabled. Trying to load module.
-2017-03-20 10:38:20.891647 [info] Service Discovery module loaded.
-2017-03-20 10:38:20.892045 [info] Application(World, 1001) is initialized (11, 100).
-2017-03-20 10:38:20.892210 [info] Starting vsomeip application "World" using 2 threads
-2017-03-20 10:38:20.892668 [info] Watchdog is disabled!
-2017-03-20 10:38:20.893312 [info] Network interface "lo" is up and running.
-2017-03-20 10:38:20.898471 [info] vSomeIP 2.6.2
-2017-03-20 10:38:20.898708 [info] Sent READY to systemd watchdog
-2017-03-20 10:38:20.898854 [info] SOME/IP routing ready.
+<.>/vsomeip/test_example$ cmake -Bbuild -DCMAKE_INSTALL_PREFIX=../../install_folder -DCMAKE_PREFIX_PATH=../../install_folder .
+<.>/vsomeip/test_example$ cmake --build build/
+<.>/vsomeip/test_example$ LD_LIBRARY_PATH=../../install_folder/lib/:$PWD/build/ ./build/service-example
+```
+
+You should get the following output (or similar) on the console:
+
+```bash
+2024-01-16 16:35:38.310950 [info] Parsed vsomeip configuration in 1ms
+2024-01-16 16:35:38.313639 [info] Configuration module loaded.
+2024-01-16 16:35:38.313921 [info] Security disabled!
+2024-01-16 16:35:38.314064 [info] Initializing vsomeip (3.4.10) application "World".
+2024-01-16 16:35:38.315726 [info] Instantiating routing manager [Host].
+2024-01-16 16:35:38.319997 [info] create_routing_root: Routing root @ /tmp/vsomeip-0
+2024-01-16 16:35:38.323864 [info] Service Discovery enabled. Trying to load module.
+2024-01-16 16:35:38.334089 [info] Service Discovery module loaded.
+2024-01-16 16:35:38.335544 [info] vsomeip tracing not enabled. . vsomeip service discovery tracing not enabled. 
+2024-01-16 16:35:38.336018 [info] Application(World, 1000) is initialized (11, 100).
+2024-01-16 16:35:38.336712 [info] Starting vsomeip application "World" (1000) using 2 threads I/O nice 255
+2024-01-16 16:35:38.341008 [info] Client [1000] routes unicast:127.0.0.1, netmask:255.255.255.0
+2024-01-16 16:35:38.340104 [info] main dispatch thread id from application: 1000 (World) is: 7fb1d8abe640 TID: 171384
+2024-01-16 16:35:38.341250 [info] shutdown thread id from application: 1000 (World) is: 7fb1d82bd640 TID: 171385
+2024-01-16 16:35:38.346586 [info] Watchdog is disabled!
+2024-01-16 16:35:38.348838 [info] io thread id from application: 1000 (World) is: 7fb1daedf7c0 TID: 171380
+2024-01-16 16:35:38.348959 [info] io thread id from application: 1000 (World) is: 7fb1d72bb640 TID: 171387
+2024-01-16 16:35:38.353054 [info] vSomeIP 3.4.10 | (default)
+2024-01-16 16:35:38.354570 [info] Network interface "lo" state changed: up
+2024-01-16 16:35:48.354653 [info] vSomeIP 3.4.10 | (default)
 ```
 
 Please note:
 
 - These steps are the same for service and client; there is no difference. It is just a vsomeip application.
-- Until now you do not need any configuraton file.
+- Until now you do not need any configuration file.
 
 Let's discuss some points in detail.
 
 - First you see the configuration that has been loaded; you have no configuration, therefore the default is used.
-- You didn't configure a client ID for your application; therfore a vsomeip feature, the autoconfiguration, finds an appropriate client ID. The first number is `0x0001`.
-- There is also no configuration for the routing manager; therefore the routing manager is automatically started with the first vsomeip application in the system and this is `service-example`. 
+- You didn't configure a client ID for your application; therefore a vsomeip feature, the auto-configuration, finds an appropriate client ID. The first number is `0x0001`.
+- There is also no configuration for the routing manager; therefore the routing manager is automatically started with the first vsomeip application in the system and this is `service-example`.
 - By default is the Service Discovery enabled, no static routing. This would need some configuration parameters.
-- The last `init()`output is `Application(World, 1) is initialized (11, 100)`. The two numbers at the end mean that the maximum numbers of dispatchers vsomeip uses is 11 if a callback blocks for more than 100ms. These parameters can be configured. 
-- By default two threads are created for receiving SOME/IP messages; this allows vsomeip to handle long messages in parallel. 
-- Then you see the current vsomeip version and the SOME/IP routing is ready. 
+- The last `init()`output is `Application(World, 1) is initialized (11, 100)`. The two numbers at the end mean that the maximum numbers of dispatchers vsomeip uses is 11 if a callback blocks for more than 100ms. These parameters can be configured.
+- By default two threads are created for receiving SOME/IP messages; this allows vsomeip to handle long messages in parallel.
+- Then you see the current vsomeip version and the SOME/IP routing is ready.
 
 <a name="availability"/>
 
@@ -239,6 +266,10 @@ int main() {
 }
 ```
 In a next step we write an application that checks whether the running *"World"* application is available. Consider the following `client-example` code that creates an application with the name `Hello`:
+
+```bash
+<.>/vsomeip/test_example$ touch src/client-example.cpp
+```
 
 *client-example.cpp*
 ```cpp
@@ -268,11 +299,28 @@ int main() {
 }
 ```
 
-To keep it as simple as possible, we omitted all possible checks, for example whether the registration was successful. As client you have to tell vsomeip that you want to use the service and you need to register a callback in order to get a call when the service is available. The client output should now look similar to this:
+To keep it as simple as possible, we omitted all possible checks, for example whether the registration was successful. As client you have to tell vsomeip that you want to use the service and you need to register a callback in order to get a call when the service is available. In order to compile the client side you'll need to add the following lines to the end of your CMakeLists.txt:
+
+```cmake
+...
+
+add_executable(client-example ../src/client-example.cpp)
+target_link_libraries(client-example vsomeip3 ${Boost_LIBRARIES})
+```
+
+Recompile it and start the service and client (preferably on different terminals):
+
+```bash
+<.>/vsomeip/test_example$ LD_LIBRARY_PATH=../../install_folder/lib/:$PWD/build/ ./build/service-example
+
+<.>/vsomeip/test_example$ LD_LIBRARY_PATH=../../install_folder/lib/:$PWD/build/ ./build/client-example
+```
+
+The client output should now look similar to this:
 
 ```bash
 Service [1234.5678] is NOT available.
-2017-03-21 04:14:37.720313 [info] REQUEST(0002): [1234.5678:255.4294967295]
+2024-01-16 16:42:56.980427 [info] ON_AVAILABLE(1001): [1234.5678:0.0]
 Service [1234.5678] is available.
 ```
 
@@ -280,7 +328,7 @@ The availability callback is called when the vsomeip event-loop is started by `a
 
 On service side there should be the following additional line:
 ```bash
-2017-03-21 04:14:33.850964 [info] OFFER(0001): [1234.5678:0.0]
+2024-01-16 16:42:56.979413 [info] REQUEST(1001): [1234.5678:255.4294967295]
 ```
 <a name="request"/>
 
@@ -425,16 +473,22 @@ int main() {
 
 Like on service side we need to register a message handler for receiving the response of our call. In principle it is very easy to create the send message (*request*). Just get the request object by calling `create_request()`, set service ID, instance ID and method ID and at the end write the payload with your serialized data. In the example here we write the values from 0 to 9 in the payload (`std::vector< vsomeip::byte_t >`). 
 
-When we try to send our request from the client to the service then we run into a little problem. The application has to be started (`app->start()`) before we can send the message, because we need a running event-loop in order to process the message. But the method `app->start()` does not return because it has the running event-loop inside. Therefore we start a thread (`run`) and wait in this thread for the return of the availability callback before we call `app->send(request)`. 
+When we try to send our request from the client to the service then we run into a little problem. The application has to be started (`app->start()`) before we can send the message, because we need a running event-loop in order to process the message. But the method `app->start()` does not return because it has the running event-loop inside. Therefore we start a thread (`run`) and wait in this thread for the return of the availability callback before we call `app->send(request)`.
 
-Now you should get the output (I started the service first): 
+After compiling it and starting both you should get the outputs (I started the service first):
 
 ```bash
-2017-03-21 08:08:08.033710 [info] REQUEST(1002): [1234.5678:255.4294967295]
+2024-01-16 16:46:30.193933 [info] Client [1000] is connecting to [1001] at /tmp/vsomeip-1001
+2024-01-16 16:46:30.198641 [info] REGISTERED_ACK(1001)
+SERVICE: Received message with Client/Session [1001/0001] 00 01 02 03 04 05 06 07 08 09 
+2024-01-16 16:46:30.287755 [info] REQUEST(1001): [1234.5678:255.4294967295]
+```
+
+```bash
+CLIENT: Service [1234.5678] is NOT available.
+CLIENT: Received message with Client/Session [1001/0001] 09 08 07 06 05 04 03 02 01 00 
+2024-01-16 16:46:30.295856 [info] ON_AVAILABLE(1001): [1234.5678:0.0]
 CLIENT: Service [1234.5678] is available.
-2017-03-21 08:08:08.034182 [info] Client [1002] is connecting to [1001] at /tmp/vsomeip-1001
-SERVICE: Received message with Client/Session [1002/0001] 00 01 02 03 04 05 06 07 08 09 
-CLIENT: Received message with Client/Session [1002/0001] 09 08 07 06 05 04 03 02 01 00 
 ```
 <a name="subscribe"/>
 
@@ -444,16 +498,24 @@ So far, we have created a service that implements a method and a client that cal
 
 In order to make it not too complicated we remove in our example the implementation of the method call and implement the event handling. First let's have a look to the service.
 
-Please add to your main function the following lines:
+Please add the following definitions as well as instructions to your main function:
 
 ```cpp
+...
+
+#define SAMPLE_EVENTGROUP_ID 0x4465
+#define SAMPLE_EVENT_ID 0x8778
+std::shared_ptr<vsomeip::payload> payload;
+
+...
+
 const vsomeip::byte_t its_data[] = { 0x10 };
 payload = vsomeip::runtime::get()->create_payload();
 payload->set_data(its_data, sizeof(its_data));
 
 std::set<vsomeip::eventgroup_t> its_groups;
 its_groups.insert(SAMPLE_EVENTGROUP_ID);
-app->offer_event(SAMPLE_SERVICE_ID, SAMPLE_INSTANCE_ID, SAMPLE_EVENT_ID, its_groups, true);
+app->offer_event(SAMPLE_SERVICE_ID, SAMPLE_INSTANCE_ID, SAMPLE_EVENT_ID, its_groups);
 app->notify(SAMPLE_SERVICE_ID, SAMPLE_INSTANCE_ID, SAMPLE_EVENT_ID, payload);
 ```
 
@@ -469,13 +531,18 @@ On client side implement the following (for better understanding I omitted every
 ```cpp
 ...
 
+#define SAMPLE_EVENTGROUP_ID 0x4465
+#define SAMPLE_EVENT_ID 0x8778
+
+...
+
 void run() {
   std::unique_lock<std::mutex> its_lock(mutex);
   condition.wait(its_lock);
 
   std::set<vsomeip::eventgroup_t> its_groups;
   its_groups.insert(SAMPLE_EVENTGROUP_ID);
-  app->request_event(SAMPLE_SERVICE_ID, SAMPLE_INSTANCE_ID, SAMPLE_EVENT_ID, its_groups, true);
+  app->request_event(SAMPLE_SERVICE_ID, SAMPLE_INSTANCE_ID, SAMPLE_EVENT_ID, its_groups);
   app->subscribe(SAMPLE_SERVICE_ID, SAMPLE_INSTANCE_ID, SAMPLE_EVENTGROUP_ID);
 
 }
@@ -524,17 +591,20 @@ You see that the implementation is without any difficulties:
 - You have to request the event before you can subscribe.
 - For receiving the event just register a standard message handler; in this case you can use the very handy wild cards.
 
-In the console you should now see the following lines:
+After the compilation and execution, in the console you should now see the following lines, depending on the order you started the service and the client:
 
 ```bash
-2017-04-06 03:47:46.424942 [info] REGISTER EVENT(0001): [1234.5678.8778:is_provider=true]
-2017-04-06 03:47:51.851654 [info] REGISTER EVENT(0002): [1234.5678.8778:is_provider=false]
-...
-2017-04-06 03:47:51.856821 [info] SUBSCRIBE(0002): [1234.5678.4465:ffff:0]
-2017-04-06 03:47:51.861330 [info] SUBSCRIBE ACK(0001): [1234.5678.4465.ffff]
+2024-01-16 16:54:10.148417 [info] REGISTER EVENT(1001): [1234.5678.8778:eventtype=0:is_provided=false:reliable=255]
+2024-01-16 16:54:10.242532 [info] SUBSCRIBE(1001): [1234.5678.4465:ffff:0]
+2024-01-16 16:54:10.243183 [info] SUBSCRIBE ACK(1000): [1234.5678.4465.ffff]
+```
+```bash
+2024-01-16 16:56:29.782500 [info] REGISTER EVENT(1000): [1234.5678.8778:is_provider=false]
+2024-01-16 16:56:34.045232 [info] SUBSCRIBE(1000): [1234.5678.4465:ffff:0]
+2024-01-16 16:56:34.045672 [info] SUBSCRIBE ACK(1001): [1234.5678.4465.ffff]
 ```
 
-The numbers in the round brackets are again the client IDs; I started the service first, therfore the service has got from the autoconfiguration the number 1 and the client the number 2.
+The numbers in the round brackets are again the client IDs.
 
 <a name="devices"/>
 
@@ -542,14 +612,14 @@ The numbers in the round brackets are again the client IDs; I started the servic
 
 SOME/IP has not be invented for interprocess communication within one device (e.g. as D-Bus) but has been invented for the IP based communication between several devices. If you want to use the examples so far developed for the communication between two devices it is not necessary to change the C++ code; but you have to write vsomeip configuration files. Please look into the vsomeip user guide for details; here we just discuss the main points to get your system run.
 
-I will first lose some introductory words about the vsoemip configuration generally. 
+I will first lose some introductory words about the vsomeip configuration generally.
 
 - The stack is configured by one or more files in json format (http://www.json.org/).
-- The standard folder for the json files is `/etc/vsomeip`. 
+- The standard folder for the json files is `/etc/vsomeip`.
 - It is also possible to change this folder or to define a single configuration file by setting the environment variable `VSOMEIP_CONFIGURATION`.
 - It is also possible to copy the configuration file to the folder which contains the executable application (local configuration).
 
-For the following configuration example I assume that the service runs on a device with the address `172.17.0.2`and the client has the address `172.17.0.1`. 
+For the following configuration example I assume that the service runs on a device with the address `172.17.0.2`and the client has the address `172.17.0.1`.
 
 First let's have a look to an example for the configuration of the service.
 
@@ -599,10 +669,10 @@ First let's have a look to an example for the configuration of the service.
 For the communication via IP the unicast address is mandatory. Let's discuss the other entries:
 
 - *logging*:  These settings are optional; set "console"=true in order to see the log messages on the console.
-- *applications*: You can define for each application (you created it by `create_application(<name>)`) a fixed client ID instead of having it determined by the autoconfiguration. This will help you later to identify your application in traces. **Here it is mandatory to set the client ID, because the client ID must be unique in your network.** If you don't set the clientID the autoconfiguration will calculate the clientID 1 on each device and the communication will not work. 
+- *applications*: You can define for each application (you created it by `create_application(<name>)`) a fixed client ID instead of having it determined by the auto-configuration. This will help you later to identify your application in traces. **Here it is mandatory to set the client ID, because the client ID must be unique in your network.** If you don't set the clientID the auto-configuration will calculate the clientID 1 on each device and the communication will not work. 
 - *services*: For each service instance it must be defined under which port it can be reached. If the port is "unreliable" it is an UDP port, if it is "reliable", TCP will be the transport layer.
 - *routing*: There is only one routing manager per device. This routing manager will be attached to the first vsomeip application which starts or to the application that is defined here.
-- *service-discovery*: All these parameters only make sense if the service discovery is enabled. In this case the mandatory parameters are the multicast address which is used for sending the service discovery messages and port and protocol. The other parameters determine how often offer messages are sent, with whhich delay and so on. Please have a look to he user guide or teh SOME/IP specification.
+- *service-discovery*: All these parameters only make sense if the service discovery is enabled. In this case the mandatory parameters are the multicast address which is used for sending the service discovery messages and port and protocol. The other parameters determine how often offer messages are sent, with which delay and so on. Please have a look to he user guide or teh SOME/IP specification.
 
 :exclamation: Make sure that your device has been configured for receiving multicast messages (e.g. by `route add -nv  224.224.224.245 dev eth0` or similar; that depends on teh name of your ethernet device). 
 
@@ -644,7 +714,3 @@ Consider the following configuration of the client side:
 ```
 
 Since the client doesn't offer services, the "services" settings are not necessary.
-
-
-
-
