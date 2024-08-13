@@ -80,19 +80,11 @@ Where {year} is the year the file was originally created. No need to update or a
 ???
 
 
-### No scaling, SI-unit, natural datatype
-
-VSS is not concerned with how signals are transmitted and does not consider scaling/offset typically used in transport protocols.
-VSS signals typically use the unit used by humans when talking about the value, but prefers SI-units when feasible,
-see [documentation](https://covesa.github.io/vehicle_signal_specification/rule_set/data_entry/data_units/) for all supported units.
-If it is unlikely that someone is interested in decimals for this value, select a signed or unsigned integer type.
-Select a size which with reasonable margins can cover all vehicles.
-If it is likely that decimal values are needed, select float or, if relevant, double.
 
 ### Avoid backward incompatible changes
 
-VSS sometimes change or remove existing signals, but only if there is a good reason.
-Merging can be delayed, as VSS may decide to wait with the change until the next major release is prepared.
+Sometimes changes may break backwards compatibility.  This should only be done if there is a good reason.
+Merging can be delayed, as maintainers may decide to wait with the change until the next major release is prepared.
 
 ### Getting Support
 
