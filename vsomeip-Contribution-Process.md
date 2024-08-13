@@ -19,8 +19,8 @@ This is the typical workflow for preparing a pull request. A GitHub account is r
 
 1. Create a personal or company fork of the [vsomeip repository](https://github.com/COVESA/vsomeip).   
 2. Clone the forked repository into your local development environment.
-3. Set up your local development environment, see [README.md](README.md) for some guidance.  See [vsomeip in 10 minutes](https://github.com/COVESA/vsomeip/wiki/vsomeip-in-10-minutes) for an overview.
-4. Create a local branch based on the vsome master branch to use for the proposed changes.
+3. Set up your local development environment, see [README.md](https://github.com/COVESA/vsomeip/blob/master/README.md) for some guidance.  See [vsomeip in 10 minutes](https://github.com/COVESA/vsomeip/wiki/vsomeip-in-10-minutes) for an overview.
+4. Create a local branch based on the vsomeip master branch to use for the proposed changes.
 5. Introduce the wanted changes or extensions in your local development environment.
 6. Verify that your changes fulfill vsomeip Continuous Integration requirements, see [???](???) for some guidance.
 7. Create a commit and upload to your own fork.
