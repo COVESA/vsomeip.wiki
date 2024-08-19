@@ -1,4 +1,7 @@
-# Introduction to vsomeip Contribution Process
+**IMPORTANT**
+This is just a proposal of the vsomeip contribution process taken from VSS.  
+
+# Introduction to vsomeip Contribution Process 
 
 There are two main methods to propose changes or extensions to vsomeip:
 
