@@ -1,2 +1,2 @@
 ***IMPORTANT***
-The release process needs to be clearly documented.
+This is just a placeholder.  The current release process needs to be clearly documented.
