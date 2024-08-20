@@ -33,17 +33,17 @@ This is the typical workflow for preparing a pull request. A GitHub account is r
 ## Handling of the created Pull Request
 
 1. The PR creator shall follow up on any comments or questions received on the Pull Request.
-2. The PR will be discussed at one of the next vsomeip monthly meeting and/or between meetings via the COVESA vscomeip Slack Channel.
+2. The PR will be discussed at one of the next vsomeip monthly meeting and/or between meetings via the COVESA [#vsomeip](https://covesacommunity.slack.com/archives/C04MJLE0L67) Slack Channel (https://covesacommunity.slack.com #vsomeip).
    It is preferable if the PR creator can participate and give a quick introduction on the rationale for the change.
 3. Unless trivial, PRs shall typically be open for at least a week before merging is considered, to give time for comments.
 4. If needed, the PR creator needs to refactor the PR to address received comments and remarks.
-4. After a while, if all comments and concerns have been sorted out and no-one objects merging, a decision will be made in the meeting to merge the PR.
-   It is not guaranteed that all PRs will be accepted. The VSS meeting may reject and close Pull Requests.
+4. If all comments and concerns have been sorted out and no-one objects merging, a decision will be made in the meeting to merge the PR.
+   It is not guaranteed that all PRs will be accepted. The vsomeip meeting may reject and close Pull Requests.
 5. A vsomeip maintainer will perform the final merge.
 
 ## Guidelines and Recommendations
 
-This section includes general guidelines and recommendations for anyone interested in contributing to VSS.
+This section includes general guidelines and recommendations for anyone interested in contributing to vsomeip.
 
 ### All contributions must follow COVESA contribution guidelines
 
@@ -60,7 +60,9 @@ If using git command line you can add a sign-off by using the `-s` argument when
 For certain files it is requested that a copyright and license statement is added as file header.
 This currently applies to the following file types:
 
-* VSS source files (`*.vspec`)
+**TODO** This is just an example.  Enumerate files that need copyright
+
+* source and header files (`*.cpp`, `*.hpp`)
 * Python files (vss-tools, `*.py`)
 
 Those files shall have copyright statement of the following form, inspired by the [Eclipse generic copyright header](https://www.eclipse.org/projects/handbook/#ip-copyright-headers).
