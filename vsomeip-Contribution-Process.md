@@ -1,6 +1,3 @@
-**IMPORTANT**
-This is just a proposal of the vsomeip contribution process taken from VSS.  
-
 # Introduction to vsomeip Contribution Process 
 
 There are two main methods to propose changes or extensions to vsomeip:
@@ -25,11 +22,12 @@ This is the typical workflow for preparing a pull request. A GitHub account is r
 3. Set up your local development environment, see [README.md](https://github.com/COVESA/vsomeip/blob/master/README.md) for some guidance.  See [vsomeip in 10 minutes](https://github.com/COVESA/vsomeip/wiki/vsomeip-in-10-minutes) for an overview.
 4. Create a local branch based on the vsomeip master branch to use for the proposed changes.
 5. Introduce the wanted changes or extensions in your local development environment.
-6. Verify that your changes fulfill vsomeip Continuous Integration requirements, see [???](???) for some guidance.
-7. Create a commit and upload to your own fork.
-8. In the GitHub UI, create a Pull Request from your fork to the master branch of [the vsomeip repository](https://github.com/COVESA/vsomeip).
-9. Validate that automatic build checks for the PR succeed.
+6. Create a commit and upload to your own fork.
+7. In the GitHub UI, create a Pull Request from your fork to the master branch of [the vsomeip repository](https://github.com/COVESA/vsomeip).
+8. Validate that automatic build checks for the PR succeed.
+9. The maintainers will verify that your changes fulfill vsomeip Continuous Integration requirements. For that internal testing will be carried.
 
+The team is analysing the possibility of introducing automatic testing on new PR's.
 ## Handling of the created Pull Request
 
 1. The PR creator shall follow up on any comments or questions received on the Pull Request.
@@ -57,13 +55,11 @@ By supplying this sign-off line, you indicate your acceptance of the COVESA Cert
 
 If using git command line you can add a sign-off by using the `-s` argument when creating a commit.
 
-For certain files it is requested that a copyright and license statement is added as file header.
+For certain files (if newly created) it is requested that a copyright and license statement is added as file header.
 This currently applies to the following file types:
 
-**TODO** This is just an example.  Enumerate files that need copyright
-
 * source and header files (`*.cpp`, `*.hpp`)
-* Python files (vss-tools, `*.py`)
+* cmake files (`CMakeLists.txt`)
 
 Those files shall have copyright statement of the following form, inspired by the [Eclipse generic copyright header](https://www.eclipse.org/projects/handbook/#ip-copyright-headers).
 Copyright/License-statement may also be added to other files if considered relevant.
@@ -80,16 +76,10 @@ Copyright/License-statement may also be added to other files if considered relev
 ```
 Where {year} is the year the file was originally created. No need to update or append new years or a range of years later.
 
-### ???
-
-???
-
-
-
 ### Avoid backward incompatible changes
 
 Sometimes changes may break backwards compatibility.  This should only be done if there is a good reason.
-Merging can be delayed, as maintainers may decide to wait with the change until the next major release is prepared.
+Merging can be delayed, as maintainers may decide to wait and test with the change until the next major release is prepared.
 
 ### Getting Support
 
