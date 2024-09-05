@@ -55,7 +55,7 @@ By supplying this sign-off line, you indicate your acceptance of the COVESA Cert
 
 If using git command line you can add a sign-off by using the `-s` argument when creating a commit.
 
-For certain files (if newly created) it is requested that a copyright and license statement is added as file header.
+For certain files (**if newly created**) it is requested that a copyright and license statement is added as file header.
 This currently applies to the following file types:
 
 * source and header files (`*.cpp`, `*.hpp`)
