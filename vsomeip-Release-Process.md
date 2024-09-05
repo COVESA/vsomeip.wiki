@@ -1,4 +1,3 @@
-***IMPORTANT***
 # RELEASE PROCESS
 This document describes the process for creating a new version of vsomeip.
 
