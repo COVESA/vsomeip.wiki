@@ -1,0 +1,2 @@
+A good way to evaluate that your latest changes are not creating new issues, is running the network tests.
+The following link provides a tutorial of how to run them on a Linux environment: **[Run network tests](https://github.com/COVESA/vsomeip/blob/master/documentation/network-tests.md)**
