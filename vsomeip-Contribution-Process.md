@@ -25,7 +25,8 @@ This is the typical workflow for preparing a pull request. A GitHub account is r
 6. Create a commit and upload to your own fork.
 7. In the GitHub UI, create a Pull Request from your fork to the master branch of [the vsomeip repository](https://github.com/COVESA/vsomeip).
 8. Validate that automatic build checks for the PR succeed.
-9. The maintainers will verify that your changes fulfill vsomeip Continuous Integration requirements. For that internal testing will be carried.
+9. Run the network tests, and check that they are working [run network tests](https://github.com/COVESA/vsomeip/wiki/How-to-run-network-tests).
+10. The maintainers will verify that your changes fulfill vsomeip Continuous Integration requirements. For that internal testing will be carried.
 
 The team is analysing the possibility of introducing automatic testing on new PR's.
 ## Handling of the created Pull Request
